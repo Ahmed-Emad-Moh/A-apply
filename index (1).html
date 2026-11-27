@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A-pply · AI hiring assistant built with n8n</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪐</text></svg>">
+<style>
+:root{--bg:#07040f;--panel:rgba(30,18,60,.55);--line:rgba(167,139,250,.22);--text:#ece8fb;--mute:#a79fc4;--v:#8b5cf6;--v2:#c084fc;--pink:#f472b6;--ok:#34d399;--bad:#fb7185}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 20% 0%,#2a1260 0%,transparent 55%),radial-gradient(ellipse at 90% 40%,#3b0f5c 0%,transparent 50%),var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.6;min-height:100vh}
+#stars{position:fixed;inset:0;z-index:-1;width:100%;height:100%}
+main{max-width:980px;margin:0 auto;padding:0 20px 60px}
+section{padding:56px 0 8px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(2.6rem,8vw,4.8rem);line-height:1.05;margin:18px 0 14px;letter-spacing:-.02em;background:linear-gradient(120deg,#fff 20%,var(--v2) 60%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-family:Georgia,serif;font-weight:400;font-size:1.9rem;margin:0 0 8px}
+.lead{color:var(--mute);font-size:1.15rem;max-width:56ch}
+.hero{padding-top:72px}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:.9rem}
+.badge::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.badge.on::before{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.badge.off::before{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;backdrop-filter:blur(10px)}
+.card h3{margin:0 0 6px;font-size:1.15rem}
+.card p{margin:0 0 16px;color:var(--mute);font-size:.97rem}
+.btn{display:inline-block;padding:10px 20px;border-radius:10px;border:0;cursor:pointer;font:inherit;font-weight:600;color:#fff;text-decoration:none;background:linear-gradient(120deg,var(--v),var(--pink));box-shadow:0 0 22px rgba(139,92,246,.45)}
+.btn:hover{filter:brightness(1.12)}
+.btn:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--v2);outline-offset:3px}
+a.disabled{pointer-events:none;opacity:.45;box-shadow:none}
+#msgs{min-height:150px;max-height:340px;overflow:auto;margin-bottom:14px}
+.me,.bot{margin:8px 0;padding:10px 14px;border-radius:12px;max-width:85%;white-space:pre-wrap}
+.me{margin-left:auto;background:linear-gradient(120deg,var(--v),var(--pink))}
+.bot{background:rgba(139,92,246,.16);border:1px solid var(--line)}
+#ask{display:flex;gap:10px}
+#ask input{flex:1;min-width:0;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(7,4,15,.6);color:var(--text);font:inherit}
+a.dl{display:block;text-decoration:none;color:inherit;padding:16px 18px}a.dl:hover{border-color:var(--v2)}a.dl b{display:block}a.dl span{color:var(--mute);font-size:.9rem}
+.steps{list-style:none;counter-reset:s;margin:22px 0 0;padding:0;display:grid;gap:12px}
+.steps li{counter-increment:s;position:relative;padding:16px 18px 16px 62px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.steps li::before{content:counter(s);position:absolute;left:16px;top:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--v),var(--pink));font-weight:700}
+.steps b{display:block}
+.steps span{color:var(--mute);font-size:.95rem}
+.tag{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:999px;border:1px solid var(--line);font-size:.78rem;color:var(--v2);font-weight:400}
+footer{text-align:center;color:var(--mute);font-size:.9rem;padding:40px 0 10px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<main>
+
+<section class="hero">
+  <span class="badge" id="status" role="status">Checking…</span>
+  <h1>A-pply</h1>
+  <p class="lead">Apply smarter. A-pply screens CVs with AI, coaches job seekers, and answers HR policy questions. Every button here runs real workflows.</p>
+</section>
+
+<section id="choose">
+  <h2>Choose what you want</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Ask HR</h3>
+      <p>Ask the HR assistant a question. It answers from the company's policy documents.</p>
+      <a class="btn" href="#chat">Open the assistant</a>
+    </div>
+    <div class="card">
+      <h3>Get coached</h3>
+      <p>Send your CV and a job post. You get a coaching report and an employer proposal by email.</p>
+      <a class="btn" id="coachLink" target="_blank" rel="noopener">Get a coaching report</a>
+    </div>
+    <div class="card">
+      <h3>Apply for a job</h3>
+      <p>Upload your CV as a PDF. It is checked, saved, and scored by AI.</p>
+      <a class="btn" id="applyLink" target="_blank" rel="noopener">Apply now</a>
+    </div>
+  </div>
+  <p class="lead" style="font-size:.9rem;margin-top:16px">The first time, ngrok may show a warning page. Click <b>Visit Site</b> to continue.</p>
+</section>
+
+<section id="demo">
+  <h2>Try the live demo</h2>
+  <p class="lead">Nothing here is fake. Every click runs the real workflows, so you get a real result.</p>
+  <ol class="steps">
+    <li><b>Ask a question</b><span>Type "How many annual leave days do I get?" in the chat below.</span></li>
+    <li><b>Apply with a sample CV</b><span>No CV handy? <a href="sample-cv.pdf" download style="color:var(--v2)">Download a sample CV</a>, then fill in the apply form. Choose <i>AI Automation Engineer (Junior)</i> and use your own email.</span></li>
+    <li><b>Check your inbox</b><span>The AI scores the CV within the hour and you receive an invite or a polite decline by email.</span></li>
+  </ol>
+</section>
+
+<section id="chat">
+  <h2>Ask HR</h2>
+  <p class="lead">Try a question like "How many annual leave days do I get?"</p>
+  <div class="card" style="margin-top:18px">
+    <div id="msgs" aria-live="polite"></div>
+    <form id="ask"><input id="q" placeholder="Type your question" autocomplete="off" required><button class="btn">Ask</button></form>
+  </div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p class="lead">Six n8n workflows, all published and running.</p>
+  <ol class="steps">
+    <li><b>Validate, Prevent Duplicates, Save CV <span class="tag">form</span></b><span>Checks the PDF, blocks repeat applications, saves the CV to Google Drive and logs it to a sheet.</span></li>
+    <li><b>Recruitment 2 · Batch Evaluation (AI Screening) <span class="tag">schedule</span></b><span>Reads new applications, scores each CV with AI, then emails an invite or a decline.</span></li>
+    <li><b>HandelErr <span class="tag">error trigger</span></b><span>Logs any failure, sends alert emails and keeps the system healthy.</span></li>
+    <li><b>Chat <span class="tag">chat</span></b><span>The HR policy assistant. It answers only from the policy documents.</span></li>
+    <li><b>Policy Loader <span class="tag">startup · daily</span></b><span>Reloads the policy documents from Google Drive into the assistant's knowledge base.</span></li>
+    <li><b>Job Application Coaching + Employer Proposal <span class="tag">form</span></b><span>Compares a CV with a job post and emails a coaching report.</span></li>
+  </ol>
+</section>
+
+<section id="download">
+  <h2>Download the workflows</h2>
+  <p class="lead">Import any file into your own n8n, then connect your credentials and pick your own Google Sheet and Drive files. All IDs, emails and keys have been removed.</p>
+  <div class="grid">
+    <a class="card dl" href="workflows/validate-prevent-duplicates-save-cv.json" download><b>Validate, Prevent Duplicates, Save CV</b><span>Intake form · .json</span></a>
+    <a class="card dl" href="workflows/recruitment-2-ai-screening.json" download><b>Recruitment 2 · AI Screening</b><span>Hourly CV scoring · .json</span></a>
+    <a class="card dl" href="workflows/handelerr-error-handler.json" download><b>HandelErr</b><span>Error logging and alerts · .json</span></a>
+    <a class="card dl" href="workflows/chat-hr-policy-assistant.json" download><b>HR Policy Chat</b><span>RAG chat assistant · .json</span></a>
+    <a class="card dl" href="workflows/policy-loader.json" download><b>Policy Loader</b><span>Knowledge base reload · .json</span></a>
+    <a class="card dl" href="workflows/job-application-coaching.json" download><b>Job Application Coaching</b><span>Coaching report · .json</span></a>
+  </div>
+</section>
+
+<footer>Built with n8n · Ahmed Emad Mohammed</footer>
+</main>
+
+<script>
+const CONFIG = {
+  n8nBase: "https://headed-wolverine-erasable.ngrok-free.dev",
+  chat: "/webhook/5cf28b3c-665f-4406-9933-256833d1da1c/chat",
+  applyForm: "/form/4f78cc1f-f6cd-48a0-94cc-07aca475547c",
+  coachForm: "/form/2493ced5-8c7f-4a85-8a82-94bfa932ff9f",
+  pingPath: ""     // optional: "/webhook/<id>/ping" (see notes) for an exact Online/Offline badge
+};
+const $ = s => document.querySelector(s);
+const sessionId = crypto.randomUUID();
+const HEADERS = { "Content-Type": "application/json", "ngrok-skip-browser-warning": "1" };
+const links = { applyLink: CONFIG.applyForm, coachLink: CONFIG.coachForm };
+for (const [id, path] of Object.entries(links)) {
+  const a = $("#" + id);
+  if (path) a.href = CONFIG.n8nBase + path; else a.classList.add("disabled");
+}
+function setStatus(online) {
+  const s = $("#status");
+  s.textContent = online ? "Online" : "Offline, please try again later";
+  s.className = "badge " + (online ? "on" : "off");
+  for (const [id, path] of Object.entries(links)) {
+    $("#" + id).classList.toggle("disabled", !online || !path);
+  }
+}
+async function checkStatus() {
+  try {
+    if (CONFIG.chat) {
+      await fetch(CONFIG.n8nBase + CONFIG.chat, { method: "POST", headers: HEADERS,
+        body: JSON.stringify({ action: "loadPreviousSession", sessionId }) });
+      setStatus(true);
+    } else if (CONFIG.pingPath) {
+      const r = await fetch(CONFIG.n8nBase + CONFIG.pingPath, { headers: { "ngrok-skip-browser-warning": "1" } });
+      setStatus(r.ok);
+    } else {
+      await fetch(CONFIG.n8nBase + CONFIG.applyForm + "?ngrok-skip-browser-warning=1", { mode: "no-cors" });
+      setStatus(true);
+    }
+  } catch (e) { setStatus(false); }
+}
+function add(cls, text) { const d = document.createElement("div"); d.className = cls; d.textContent = text; $("#msgs").append(d); $("#msgs").scrollTop = 1e9; return d; }
+$("#ask").onsubmit = async e => {
+  e.preventDefault(); const q = $("#q").value.trim(); if (!q) return; $("#q").value = "";
+  add("me", q); const bot = add("bot", "…");
+  if (!CONFIG.chat) { bot.textContent = "The chat is not connected yet."; return; }
+  try {
+    const r = await fetch(CONFIG.n8nBase + CONFIG.chat, { method: "POST", headers: HEADERS,
+      body: JSON.stringify({ action: "sendMessage", sessionId, chatInput: q }) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    bot.textContent = (await r.json()).output; setStatus(true);
+  } catch (err) { bot.textContent = "The HR assistant is offline right now. Please try again later."; setStatus(false); }
+};
+checkStatus();
+setInterval(checkStatus, 60000);
+
+// starfield
+(function () {
+  const c = $("#stars"), x = c.getContext("2d");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let w, h, stars = [];
+  function size() {
+    w = c.width = innerWidth; h = c.height = innerHeight;
+    stars = Array.from({ length: Math.min(220, Math.floor(w * h / 7000)) }, () => ({
+      x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.4 + .2,
+      p: Math.random() * 6.28, s: Math.random() * .02 + .005,
+      c: ["#ffffff", "#d8b4fe", "#f9a8d4", "#a5b4fc"][Math.floor(Math.random() * 4)]
+    }));
+  }
+  function draw(t) {
+    x.clearRect(0, 0, w, h);
+    for (const s of stars) {
+      x.globalAlpha = .35 + .65 * Math.abs(Math.sin(s.p + t * s.s * .06));
+      x.fillStyle = s.c; x.beginPath(); x.arc(s.x, s.y, s.r, 0, 6.28); x.fill();
+      if (!calm) { s.y += s.r * .06; if (s.y > h) { s.y = 0; s.x = Math.random() * w; } }
+    }
+    if (!calm) requestAnimationFrame(draw);
+  }
+  addEventListener("resize", size); size(); requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
